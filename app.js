@@ -339,7 +339,6 @@ function openAbout() {
     <h3 id="aboutTitle">Névjegy</h3>
     <dl class="facts">
       <div><dt>Adatbázis frissítve</dt><dd>${esc(fmtStamp(m.lastUpdate) || 'Beépített adatbázis (még nem frissült)')}</dd></div>
-      <div><dt>Utoljára ellenőrizve</dt><dd>${esc(fmtStamp(m.checkedAt) || '–')}</dd></div>
       <div><dt>Adatfájl készült</dt><dd>${esc(fmtStamp(m.builtAt) || '–')}</dd></div>
       <div><dt>Boltok száma</dt><dd>${(m.count || state.shops.length).toLocaleString('hu-HU')}</dd></div>
     </dl>
