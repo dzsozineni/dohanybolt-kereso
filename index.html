@@ -81,6 +81,15 @@
 <section class="sheet sheet-short" id="sheetFilters" role="dialog" aria-modal="true" aria-labelledby="filtersTitle" hidden></section>
 <section class="sheet" id="sheetAbout" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" hidden></section>
 
+<!-- Ünnepi felugró üzenet -->
+<div class="greeting" id="greeting" role="dialog" aria-modal="true" aria-labelledby="greetingText" hidden>
+  <div class="greeting-card">
+    <div class="greeting-emoji" id="greetingEmoji" aria-hidden="true"></div>
+    <p class="greeting-text" id="greetingText"></p>
+    <button type="button" class="greeting-btn" id="greetingClose">Bezárás</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>

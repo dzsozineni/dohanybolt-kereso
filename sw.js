@@ -1,7 +1,7 @@
 // Offline gyorsítótár.
 // Mindig a hálózatot kérdezi előbb (így a frissítések azonnal megjelennek),
 // és csak net nélkül szolgál ki a tárolt példányból.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',

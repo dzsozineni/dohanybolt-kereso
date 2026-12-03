@@ -271,3 +271,22 @@ h1 { margin: 0 0 16px; font-size: 32px; font-weight: 800; letter-spacing: -.4px;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- ünnepi felugró üzenet ---------- */
+.greeting {
+  position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center;
+  padding: 24px; background: rgba(14, 35, 80, .45); animation: fade .25s;
+}
+.greeting[hidden] { display: none; }
+.greeting-card {
+  width: 100%; max-width: 380px; padding: 30px 26px 24px; text-align: center;
+  background: var(--bg); border-radius: 28px; box-shadow: var(--shadow-float);
+  border-top: 5px solid var(--gold); animation: rise .35s cubic-bezier(.2,.8,.2,1);
+}
+.greeting-emoji { font-size: 64px; line-height: 1; margin-bottom: 14px; }
+.greeting-text { margin: 0 0 22px; font-size: 20px; line-height: 1.4; font-weight: 600; color: var(--navy); }
+.greeting-btn {
+  border: 0; border-radius: 16px; padding: 14px 32px; font: inherit; font-size: 17px; font-weight: 700;
+  background: var(--navy); color: #fff;
+}
+.greeting-btn:active { opacity: .85; }

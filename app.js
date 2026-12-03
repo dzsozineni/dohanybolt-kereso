@@ -339,6 +339,7 @@ function openAbout() {
     <h3 id="aboutTitle">Névjegy</h3>
     <dl class="facts">
       <div><dt>Adatbázis frissítve</dt><dd>${esc(fmtStamp(m.lastUpdate) || 'Beépített adatbázis (még nem frissült)')}</dd></div>
+      <div><dt>Utoljára ellenőrizve</dt><dd>${esc(fmtStamp(m.checkedAt) || '–')}</dd></div>
       <div><dt>Adatfájl készült</dt><dd>${esc(fmtStamp(m.builtAt) || '–')}</dd></div>
       <div><dt>Boltok száma</dt><dd>${(m.count || state.shops.length).toLocaleString('hu-HU')}</dd></div>
     </dl>
@@ -478,6 +479,38 @@ function showTab(tab) {
   history.replaceState(null, '', tab === 'map' ? '#terkep' : '#');
 }
 
+/* ---------------- ünnepi üzenet ---------------- */
+// [hónap, első nap, utolsó nap, azonosító, emoji, szöveg]
+const HOLIDAYS = [
+  [12, 6, 6, 'mikulas', '🎅', 'Mikulás alkalmából kellemes ünnepeket kívánunk, találd meg gyorsan a legközelebbi dohányboltot!'],
+  [12, 24, 26, 'karacsony', '🎄', 'Kellemes, békés ünnepeket kívánunk minden felhasználónknak!'],
+  [12, 31, 31, 'szilveszter', '🎆', 'Boldog és sikerekben gazdag új évet kívánunk!'],
+];
+function showGreeting() {
+  const now = new Date();
+  // Kipróbáláshoz: az oldal címéhez fűzd hozzá, pl. ?unnep=mikulas (vagy karacsony, szilveszter)
+  const forced = new URLSearchParams(location.search).get('unnep');
+  const h = forced
+    ? HOLIDAYS.find(x => x[3] === forced)
+    : HOLIDAYS.find(x => now.getMonth() + 1 === x[0] && now.getDate() >= x[1] && now.getDate() <= x[2]);
+  if (!h) return;
+  // Ünnepenként évente egyszer jelenik meg (az adott eszközön).
+  const key = `unnep-${now.getFullYear()}-${h[3]}`;
+  if (!forced) {
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) { /* privát mód: ilyenkor mindig megjelenik */ }
+  }
+  const box = $('#greeting');
+  $('#greetingEmoji').textContent = h[4];
+  $('#greetingText').textContent = h[5];
+  const close = () => { box.hidden = true; document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  $('#greetingClose').onclick = close;
+  box.onclick = e => { if (e.target === box) close(); };
+  document.addEventListener('keydown', onKey);
+  box.hidden = false;
+  $('#greetingClose').focus({ preventScroll: true });
+}
+
 /* ---------------- indulás ---------------- */
 async function main() {
   buildControls();
@@ -501,6 +534,7 @@ async function main() {
   syncControls();
   renderList();
   if (location.hash === '#terkep') showTab('map');
+  showGreeting();
   askLocation();
 
   // percenként frissül a nyitva/zárva állapot
