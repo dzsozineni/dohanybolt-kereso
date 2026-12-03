@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */4 * * *"   # 4 óránként
+    # 02:10 Magyarországon: télen 01:10 UTC, nyáron 00:10 UTC.
+    - cron: "10 0 * * *"
+    - cron: "10 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,34 +19,80 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.t.outputs.run }}
+    steps:
+      - id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          OFFSET=$(TZ=Europe/Budapest date -d "12:00" +%z)
+          case "$CRON|$OFFSET" in
+            "10 0 * * *|+0200"|"10 1 * * *|+0100")
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Nem a mai 02:10-es magyar időpont fut; kihagyva ($CRON, $OFFSET)."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
   deploy:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Mindig a main legfrissebb állapotából induljon, ne egy késve sorra kerülő
+      # schedule esemény régi commitjából.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # Hiba esetén álljon meg a workflow. A korábbi Pages-deployment ettől elérhető marad.
       - name: Adatbázis frissítése a szerverről
-        run: python3 tools/update_from_server.py || echo "::warning::A szerver nem elérhető, a meglévő adat marad."
+        run: python3 tools/update_from_server.py
 
       - name: Új adat mentése a repóba
         run: |
-          if git diff --quiet data/; then
-            echo "Nincs új adat."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-            git add data/
-            git commit -m "Adatbázis frissítve"
-            git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add data/shops.json
+          if git diff --cached --quiet; then
+            echo "Nincs változás."
+            exit 0
           fi
 
-      # Minden futás közzétesz, így egy hibás deploy után a következő futás kijavítja az oldalt.
+          git commit -m "Adatbázis frissítve"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Nem sikerült az új adatot a main aktuális állapotára illeszteni." >&2
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "A push nem sikerült ($attempt/3). Újrapróbálkozás..." >&2
+          done
+          echo "Három próbálkozás után sem sikerült elmenteni az adatot." >&2
+          exit 1
+
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
